@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bayrak Yarışması</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;color:#1f2a44}
+body{background:linear-gradient(160deg,#6dd5fa 0%,#a78bfa 55%,#f9a8d4 100%);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:14px}
+.card{background:#fff;border-radius:28px;box-shadow:0 14px 40px rgba(30,40,90,.28);width:100%;max-width:520px;padding:22px 20px 24px;position:relative}
+h1{margin:0 0 4px;font-size:30px;text-align:center}
+.sub{text-align:center;color:#5b6784;margin:0 0 18px;font-size:16px}
+.hidden{display:none!important}
+.globe{font-size:64px;text-align:center;line-height:1;margin-bottom:6px}
+label{display:block;font-weight:700;margin:14px 0 6px}
+input[type=text]{width:100%;font:inherit;font-size:22px;padding:12px 16px;border:3px solid #c7d2fe;border-radius:16px;outline:none;text-align:center}
+input[type=text]:focus{border-color:#7c3aed}
+.levels{display:flex;gap:10px}
+.lvl{flex:1;font:inherit;font-weight:700;font-size:17px;padding:12px 8px;border-radius:16px;border:3px solid #c7d2fe;background:#f5f7ff;cursor:pointer;color:#1f2a44}
+.lvl.on{border-color:#7c3aed;background:#ede9fe}
+.big{width:100%;margin-top:20px;font:inherit;font-weight:800;font-size:24px;padding:16px;border:0;border-radius:20px;background:linear-gradient(180deg,#34d399,#10b981);color:#fff;cursor:pointer;box-shadow:0 6px 0 #059669;transition:transform .08s}
+.big:active{transform:translateY(4px);box-shadow:0 2px 0 #059669}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;font-weight:700}
+.pill{background:#eef2ff;border-radius:999px;padding:6px 14px;font-size:16px;white-space:nowrap}
+.pill.time{background:#fff7ed;color:#c2410c;font-variant-numeric:tabular-nums;font-size:18px}
+.who{font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:40%}
+.bar{height:12px;background:#e5e7eb;border-radius:99px;overflow:hidden;margin-bottom:14px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#34d399,#fbbf24);border-radius:99px;transition:width .4s}
+.q{text-align:center;font-weight:700;font-size:19px;margin-bottom:8px}
+.flagbox{background:#f1f5f9;border-radius:18px;padding:14px;display:flex;justify-content:center;margin-bottom:16px;border:3px solid #e2e8f0}
+.flagbox svg{width:100%;max-width:300px;height:auto;display:block;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.25);background:#fff;aspect-ratio:3/2}
+.opts{display:grid;gap:12px}
+.opt{font:inherit;font-weight:800;font-size:22px;padding:16px 12px;border-radius:18px;border:3px solid #c7d2fe;background:#fff;color:#1f2a44;cursor:pointer;box-shadow:0 5px 0 #c7d2fe;transition:transform .08s,background .15s}
+.opt:active:not(:disabled){transform:translateY(3px);box-shadow:0 2px 0 #c7d2fe}
+.opt.ok{background:#22c55e;border-color:#16a34a;color:#fff;box-shadow:0 5px 0 #15803d}
+.opt.no{background:#ef4444;border-color:#dc2626;color:#fff;box-shadow:0 5px 0 #b91c1c;animation:shake .35s}
+.opt:disabled{cursor:default}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.msg{height:26px;text-align:center;font-weight:800;margin-top:10px;font-size:18px}
+.stars{font-size:44px;text-align:center;letter-spacing:4px}
+.res{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.res div{background:#f5f7ff;border-radius:16px;padding:12px;text-align:center}
+.res b{display:block;font-size:28px}
+.res span{font-size:14px;color:#5b6784}
+.board{margin-top:8px}
+.board h3{margin:8px 0;text-align:center}
+.board ol{margin:0;padding:0;list-style:none}
+.board li{display:flex;justify-content:space-between;background:#fafafa;border-radius:12px;padding:8px 14px;margin-bottom:6px;font-weight:700}
+.board li.me{background:#dcfce7}
+.mute{position:absolute;right:14px;top:-14px;background:#fff;border:0;border-radius:99px;width:40px;height:40px;font-size:20px;box-shadow:0 4px 10px rgba(0,0,0,.2);cursor:pointer}
+.confetti{position:fixed;top:-20px;font-size:26px;animation:fall 2.6s linear forwards;pointer-events:none}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg);opacity:.9}}
+
+.nm{margin-top:8px}
+.act{flex:1;font:inherit;font-weight:800;font-size:17px;padding:12px;border-radius:16px;border:3px solid #c7d2fe;background:#eef2ff;color:#1f2a44;cursor:pointer}
+.act.nxt{background:#fef3c7;border-color:#fcd34d}
+.actions{display:flex;gap:10px;margin-top:10px}
+.overlay{position:absolute;inset:0;background:rgba(255,255,255,.97);border-radius:28px;padding:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:5}
+.overlay svg{width:180px;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.25);margin-bottom:10px;aspect-ratio:3/2}
+.overlay h2{margin:4px 0 12px;font-size:28px}
+.facts{width:100%;display:grid;gap:8px}
+.facts div{background:#f5f7ff;border-radius:14px;padding:10px 14px;font-size:17px}
+.facts b{color:#6d28d9}
+.rank li{font-size:18px;padding:12px 14px}
+.rank li.first{background:#fef9c3}
+.pause{font-size:14px;color:#64748b;text-align:center;margin-top:8px}
+.levels.wrap{flex-wrap:wrap}.levels.wrap .lvl{flex:1 1 30%;font-size:16px}
+</style>
+</head>
+<body>
+<div class="card">
+  <button class="mute" id="mute" title="Ses">🔊</button>
+
+  <!-- BAŞLANGIÇ -->
+  <section id="start">
+    <div class="globe">🌍</div>
+    <h1>Bayrak Yarışması</h1>
+    <p class="sub">20 bayrak, 20 soru. Hazır mısın?</p>
+    <label>Kaç oyuncu?</label>
+    <div class="levels" id="pc">
+      <button class="lvl on" data-p="1">👤 1</button>
+      <button class="lvl" data-p="2">👥 2</button>
+      <button class="lvl" data-p="3">3</button>
+      <button class="lvl" data-p="4">4</button>
+    </div>
+    <label id="nameLbl">Adın ne?</label>
+    <div id="names"></div>
+    <label>Kıta</label>
+    <div class="levels wrap" id="ct">
+      <button class="lvl on" data-c="all">🌍 Tümü</button>
+      <button class="lvl" data-c="Avrupa">Avrupa</button>
+      <button class="lvl" data-c="Asya">Asya</button>
+      <button class="lvl" data-c="Afrika">Afrika</button>
+      <button class="lvl" data-c="Amerika">Amerika</button>
+    </div>
+    <label>Zorluk</label>
+    <div class="levels" id="lv">
+      <button class="lvl on" data-l="easy">😊 Kolay</button>
+      <button class="lvl" data-l="mid">🙂 Orta</button>
+      <button class="lvl" data-l="hard">🔥 Zor</button>
+    </div>
+    <button class="big" id="go">Başla! 🚀</button>
+    <div class="board hidden" id="board0"></div>
+  </section>
+
+  <!-- OYUN -->
+  <section id="game" class="hidden">
+    <div class="top">
+      <span class="pill who" id="who"></span>
+      <span class="pill" id="score">⭐ 0</span>
+      <span class="pill time" id="time">⏱ 00:00</span>
+    </div>
+    <div class="bar"><i id="prog"></i></div>
+    <div class="q" id="qn">Soru 1 / 20</div>
+    <div class="flagbox" id="flag"></div>
+    <div class="opts" id="opts"></div>
+    <div class="msg" id="msg"></div>
+    <div class="actions hidden" id="actions">
+      <button class="act" id="infoBtn">ℹ️ Ülke bilgisi</button>
+      <button class="act nxt" id="nextBtn">Sonraki ▶</button>
+    </div>
+  </section>
+
+  <!-- SIRA -->
+  <section id="turn" class="hidden">
+    <div class="globe">🎮</div>
+    <p class="sub" id="turnPrev"></p>
+    <h1 id="turnName"></h1>
+    <p class="sub">Sıra sende, hazır mısın?</p>
+    <button class="big" id="turnGo">Hazırım! 🚀</button>
+  </section>
+
+  <div class="overlay hidden" id="info"></div>
+
+  <!-- SONUÇ -->
+  <section id="end" class="hidden">
+    <div class="globe">🏆</div>
+    <h1 id="endname"></h1>
+    <div class="stars" id="stars"></div>
+    <p class="sub" id="endtxt"></p>
+    <div class="board rank hidden" id="rank"></div>
+    <div class="res" id="resBox">
+      <div><b id="rScore"></b><span>ilk denemede doğru</span></div>
+      <div><b id="rTime"></b><span>toplam süre</span></div>
+      <div><b id="rWrong"></b><span>yanlış deneme</span></div>
+      <div><b id="rAvg"></b><span>soru başına süre</span></div>
+    </div>
+    <div class="board" id="board1"></div>
+    <button class="big" id="again">Tekrar Oyna 🔁</button>
+  </section>
+</div>
+
+<script>
+/* ---------- Bayrak çizim yardımcıları (60x40) ---------- */
+const H=(...c)=>c.map((x,i)=>`<rect y="${i*40/c.length}" width="60" height="${40/c.length+.2}" fill="${x}"/>`).join('');
+const V=(...c)=>c.map((x,i)=>`<rect x="${i*60/c.length}" width="${60/c.length+.2}" height="40" fill="${x}"/>`).join('');
+const R=(x,y,w,h,f)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}"/>`;
+const C=(x,y,r,f,extra='')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${extra}/>`;
+const P=(pts,f,extra='')=>`<polygon points="${pts}" fill="${f}" ${extra}/>`;
+function starPts(cx,cy,r,rot=-90){let p=[];for(let i=0;i<10;i++){const a=(rot+i*36)*Math.PI/180,rr=i%2?r*.382:r;p.push((cx+rr*Math.cos(a)).toFixed(2)+','+(cy+rr*Math.sin(a)).toFixed(2));}return p.join(' ');}
+const S=(cx,cy,r,f,rot=-90,extra='')=>P(starPts(cx,cy,r,rot),f,extra);
+const CR=(cx,cy,r,fg,bg,dx)=>C(cx,cy,r,fg)+C(cx+(dx??r*.28),cy,r*.8,bg);
+const nordic=(bg,c,i,x=16)=>R(0,0,60,40,bg)+R(x-1,0,10,40,c)+R(0,15,60,10,c)+(i?R(x+1,0,6,40,i)+R(0,17,60,6,i):'');
+const UJ=()=>R(0,0,60,40,'#012169')+'<path d="M0 0L60 40M60 0L0 40" stroke="#fff" stroke-width="8"/><path d="M0 0L60 40M60 0L0 40" stroke="#c8102e" stroke-width="3"/>'+R(24,0,12,40,'#fff')+R(0,14,60,12,'#fff')+R(26,0,8,40,'#c8102e')+R(0,16,60,8,'#c8102e');
+const usStripes=()=>{let s='';for(let i=0;i<13;i++)s+=R(0,i*40/13,60,40/13+.1,i%2?'#fff':'#b22234');return s;};
+function usStars(){let s='';for(let r=0;r<5;r++)for(let c=0;c<6;c++)s+=C(2.5+c*3.7,2.5+r*3.7,.9,'#fff');return s;}
+function qatarSaw(){let p='0,0 ';for(let i=0;i<9;i++){p+=`${i%2?16:22},${(i+.5)*40/9} `;}p+='0,40';return p;}
+
+/* ---------- Ülkeler: [kod, Türkçe ad, kolay mı, svg] ---------- */
+const COUNTRIES=[
+['tr','Türkiye',1,()=>R(0,0,60,40,'#e30a17')+CR(23,20,10,'#fff','#e30a17',2.6)+S(34,20,5,'#fff',-20)],
+['de','Almanya',1,()=>H('#000','#dd0000','#ffce00')],
+['fr','Fransa',1,()=>V('#0055a4','#fff','#ef4135')],
+['it','İtalya',1,()=>V('#009246','#fff','#ce2b37')],
+['es','İspanya',1,()=>R(0,0,60,40,'#aa151b')+R(0,10,60,20,'#f1bf00')],
+['pt','Portekiz',1,()=>R(0,0,24,40,'#006600')+R(24,0,36,40,'#ff0000')+C(24,20,7,'#ffe000')+C(24,20,4,'#fff')],
+['ie','İrlanda',0,()=>V('#169b62','#fff','#ff883e')],
+['nl','Hollanda',1,()=>H('#ae1c28','#fff','#21468b')],
+['be','Belçika',0,()=>V('#000','#fdda24','#ef3340')],
+['ch','İsviçre',0,()=>R(0,0,60,40,'#d52b1e')+R(26,8,8,24,'#fff')+R(18,16,24,8,'#fff')],
+['at','Avusturya',0,()=>H('#ed2939','#fff','#ed2939')],
+['se','İsveç',1,()=>nordic('#006aa7','#fecc00')],
+['no','Norveç',1,()=>nordic('#ba0c2f','#fff','#00205b')],
+['dk','Danimarka',1,()=>nordic('#c8102e','#fff')],
+['fi','Finlandiya',1,()=>nordic('#fff','#003580')],
+['is','İzlanda',0,()=>nordic('#02529c','#fff','#dc1e35')],
+['pl','Polonya',1,()=>H('#fff','#dc143c')],
+['cz','Çekya',0,()=>H('#fff','#d7141a')+P('0,0 30,20 0,40','#11457e')],
+['gr','Yunanistan',1,()=>{let s=R(0,0,60,40,'#0d5eaf');for(let i=1;i<9;i+=2)s+=R(0,i*40/9,60,40/9,'#fff');return s+R(0,0,22.2,22.2,'#0d5eaf')+R(8.9,0,4.4,22.2,'#fff')+R(0,8.9,22.2,4.4,'#fff');}],
+['ru','Rusya',1,()=>H('#fff','#0039a6','#d52b1e')],
+['ua','Ukrayna',1,()=>H('#0057b7','#ffd700')],
+['hu','Macaristan',0,()=>H('#ce2939','#fff','#477050')],
+['ro','Romanya',0,()=>V('#002b7f','#fcd116','#ce1126')],
+['bg','Bulgaristan',0,()=>H('#fff','#00966e','#d62612')],
+['hr','Hırvatistan',0,()=>H('#ff0000','#fff','#171796')+R(26,13,8,10,'#e00')+R(28,15,2,3,'#fff')+R(30,18,2,3,'#fff')],
+['rs','Sırbistan',0,()=>H('#c6363c','#0c4076','#fff')],
+['lu','Lüksemburg',0,()=>H('#ed2939','#fff','#00a1de')],
+['ee','Estonya',0,()=>H('#0072ce','#000','#fff')],
+['lt','Litvanya',0,()=>H('#fdb913','#006a44','#c1272d')],
+['lv','Letonya',0,()=>R(0,0,60,40,'#9e3039')+R(0,16,60,8,'#fff')],
+['az','Azerbaycan',1,()=>H('#00b5e2','#ef3340','#509e2f')+CR(28,20,6,'#fff','#ef3340',1.6)+S(35,20,2.4,'#fff')],
+['ge','Gürcistan',0,()=>{const k=(x,y)=>R(x-1,y-3,2,6,'#e8112d')+R(x-3,y-1,6,2,'#e8112d');return R(0,0,60,40,'#fff')+R(26,0,8,40,'#e8112d')+R(0,16,60,8,'#e8112d')+k(13,8)+k(47,8)+k(13,32)+k(47,32);}],
+['am','Ermenistan',0,()=>H('#d90012','#0033a0','#f2a800')],
+['us','ABD',1,()=>usStripes()+R(0,0,26,21.5,'#3c3b6e')+usStars()],
+['ca','Kanada',1,()=>R(0,0,60,40,'#fff')+R(0,0,15,40,'#d52b1e')+R(45,0,15,40,'#d52b1e')+P('30,7 32.5,13 36,11 35,19 39,17 37.5,23 41,24.5 31,27 31,33 29,33 29,27 19,24.5 22.5,23 21,17 25,19 24,11 27.5,13','#d52b1e')],
+['mx','Meksika',1,()=>V('#006847','#fff','#ce1126')+C(30,20,5,'#a8763e')],
+['br','Brezilya',1,()=>R(0,0,60,40,'#009c3b')+P('30,4 56,20 30,36 4,20','#ffdf00')+C(30,20,9,'#002776')+'<path d="M21.5 18C27 16 34 17 38.5 22" stroke="#fff" stroke-width="1.6" fill="none"/>'],
+['ar','Arjantin',1,()=>H('#74acdf','#fff','#74acdf')+C(30,20,4.5,'#f6b40e')],
+['cl','Şili',0,()=>H('#fff','#d52b1e')+R(0,0,20,20,'#0039a6')+S(10,10,5,'#fff')],
+['co','Kolombiya',0,()=>R(0,0,60,20,'#fcd116')+R(0,20,60,10,'#003893')+R(0,30,60,10,'#ce1126')],
+['pe','Peru',0,()=>V('#d91023','#fff','#d91023')],
+['cu','Küba',0,()=>{let s=R(0,0,60,40,'#002a8f');for(let i=1;i<5;i+=2)s+=R(0,i*8,60,8,'#fff');return s.replace(/<rect x="0" y="8"/,'<rect x="0" y="8"')+P('0,0 26,20 0,40','#cf142b')+S(8.5,20,5,'#fff');}],
+['jp','Japonya',1,()=>R(0,0,60,40,'#fff')+C(30,20,12,'#bc002d')],
+['cn','Çin',1,()=>R(0,0,60,40,'#de2910')+S(10,10,6,'#ffde00')+S(21,4,2,'#ffde00',-60)+S(25,9,2,'#ffde00',-30)+S(25,15,2,'#ffde00',0)+S(21,20,2,'#ffde00',-60)],
+['kr','Güney Kore',1,()=>R(0,0,60,40,'#fff')+C(30,20,10,'#cd2e3a')+'<path d="M20 20a10 10 0 0 0 20 0a5 5 0 0 0-10 0a5 5 0 0 1-10 0z" fill="#0047a0"/>'+'<g stroke="#000" stroke-width="2"><path d="M8 7l5-3M10 10l5-3M47 33l5-3M45 30l5-3M47 7l5 3M45 10l5 3M8 33l5 3M10 30l5 3"/></g>'],
+['in','Hindistan',1,()=>H('#ff9933','#fff','#138808')+C(30,20,4,'none','stroke="#000080" stroke-width="1"')+C(30,20,.9,'#000080')],
+['pk','Pakistan',0,()=>R(0,0,60,40,'#01411c')+R(0,0,15,40,'#fff')+CR(37,20,9,'#fff','#01411c',2.6)+S(43,15,3.5,'#fff',-30)],
+['bd','Bangladeş',0,()=>R(0,0,60,40,'#006a4e')+C(26,20,12,'#f42a41')],
+['id','Endonezya',0,()=>H('#e70011','#fff')],
+['th','Tayland',0,()=>R(0,0,60,40,'#a51931')+R(0,6.67,60,26.66,'#f4f5f8')+R(0,13.33,60,13.34,'#2d2a4a')],
+['vn','Vietnam',0,()=>R(0,0,60,40,'#da251d')+S(30,21,12,'#ff0')],
+['ph','Filipinler',0,()=>R(0,0,60,20,'#0038a8')+R(0,20,60,20,'#ce1126')+P('0,0 35,20 0,40','#fff')+C(11,20,3,'#fcd116')],
+['ae','BAE',0,()=>H('#00732f','#fff','#000')+R(0,0,15,40,'#ff0000')],
+['iq','Irak',0,()=>H('#ce1126','#fff','#000')+R(20,16,20,8,'#007a3d')],
+['ir','İran',0,()=>H('#239f40','#fff','#da0000')+C(30,20,4,'none','stroke="#da0000" stroke-width="1.8"')],
+['lb','Lübnan',0,()=>R(0,0,60,40,'#ed1c24')+R(0,10,60,20,'#fff')+P('30,11 36,25 30,23 24,25','#00a651')+R(29.2,23,1.6,5,'#8b5a2b')],
+['eg','Mısır',1,()=>H('#ce1126','#fff','#000')+C(30,20,3,'#c09300')],
+['ma','Fas',0,()=>R(0,0,60,40,'#c1272d')+P(starPts(30,21,9),'none','stroke="#006233" stroke-width="1.6"')],
+['dz','Cezayir',0,()=>R(0,0,30,40,'#006233')+R(30,0,30,40,'#fff')+CR(30,20,9,'#d21034','#fff',2.2)+S(32,20,4,'#d21034',-20)],
+['tn','Tunus',0,()=>R(0,0,60,40,'#e70013')+C(30,20,11,'#fff')+CR(30,20,7,'#e70013','#fff',1.6)+S(31,20,3.5,'#e70013',-20)],
+['ng','Nijerya',1,()=>V('#008751','#fff','#008751')],
+['za','Güney Afrika',1,()=>R(0,0,60,20,'#e03c31')+R(0,20,60,20,'#001489')+'<path d="M0 3L24 20L0 37M24 20H60" stroke="#fff" stroke-width="9" fill="none"/><path d="M0 3L24 20L0 37M24 20H60" stroke="#007749" stroke-width="5" fill="none"/>'+P('0,5 14,20 0,35','#000','stroke="#ffb81c" stroke-width="2"')],
+['ke','Kenya',0,()=>R(0,0,60,40,'#000')+R(0,12,60,16,'#bb0000')+R(0,28,60,12,'#006600')+R(0,11,60,1.4,'#fff')+R(0,27.6,60,1.4,'#fff')+'<ellipse cx="30" cy="20" rx="4.5" ry="9" fill="#bb0000" stroke="#fff" stroke-width="1.2"/>'],
+['et','Etiyopya',0,()=>H('#078930','#fcdd09','#da121a')+C(30,20,7,'#0f47af')+S(30,20,5,'#fcdd09')],
+['gh','Gana',0,()=>H('#ce1126','#fcd116','#006b3f')+S(30,20,6,'#000')],
+['sn','Senegal',0,()=>V('#00853f','#fdef42','#e31b23')+S(30,20,6,'#00853f')],
+['au','Avustralya',1,()=>R(0,0,60,40,'#00008b')+`<svg x="0" y="0" width="30" height="20" viewBox="0 0 60 40">${UJ()}</svg>`+S(15,31,5,'#fff')+S(45,9,2.5,'#fff')+S(52,19,2.5,'#fff')+S(45,32,2.5,'#fff')+S(38,19,2.5,'#fff')],
+['gb','İngiltere',1,()=>UJ()],
+['kz','Kazakistan',0,()=>R(0,0,60,40,'#00afca')+C(30,18,7,'#fec50c')+P('14,33 46,33 44,35 16,35','#fec50c')],
+['uz','Özbekistan',0,()=>R(0,0,60,13,'#1eb53a')+R(0,0,60,12,'#0099b5')+R(0,12,60,16,'#fff')+R(0,26.7,60,13.3,'#1eb53a')+R(0,12,60,1,'#ce1126')+R(0,27,60,1,'#ce1126')+CR(9,6,4,'#fff','#0099b5',1.2)],
+['qa','Katar',0,()=>R(0,0,60,40,'#8d1b3d')+P(qatarSaw(),'#fff')],
+['kw','Kuveyt',0,()=>H('#007a3d','#fff','#ce1126')+P('0,0 15,13.3 15,26.7 0,40','#000')],
+['sy','Suriye',0,()=>H('#ce1126','#fff','#000')+S(21,20,4,'#007a3d')+S(39,20,4,'#007a3d')],
+['ly','Libya',0,()=>R(0,0,60,10,'#e70013')+R(0,10,60,20,'#000')+R(0,30,60,10,'#239e46')+CR(29,20,5,'#fff','#000',1.3)+S(35,20,2.4,'#fff')],
+['mk','Kuzey Makedonya',0,()=>{let s=R(0,0,60,40,'#d20000');for(let i=0;i<8;i++){const a=i*45*Math.PI/180;s+=`<path d="M30 20L${30+40*Math.cos(a)} ${20+40*Math.sin(a)}" stroke="#ffe600" stroke-width="3.5"/>`;}return s+C(30,20,5.5,'#d20000')+C(30,20,4,'#ffe600');}],
+['ba','Bosna Hersek',0,()=>R(0,0,60,40,'#002395')+P('17,0 46,0 46,40','#fecb00')+[0,1,2,3,4,5,6].map(i=>S(15+i*4.4,1.5+i*5.7,1.6,'#fff')).join('')]
+,['ve','Venezuela',0,()=>H('#ffcc00','#00247d','#cf142b')+[0,1,2,3,4,5,6,7].map(i=>{const a=Math.PI*i/7;return S(30+13*Math.cos(a),25-7*Math.sin(a),1.7,'#fff');}).join('')],
+['ec','Ekvador',0,()=>R(0,0,60,20,'#ffdd00')+R(0,20,60,10,'#034ea2')+R(0,30,60,10,'#ed1c24')+'<ellipse cx="30" cy="20" rx="4" ry="5" fill="#8b6b3a" stroke="#fff" stroke-width=".8"/>'],
+['bo','Bolivya',0,()=>H('#d52b1e','#f9e300','#007a33')],
+['uy','Uruguay',0,()=>{let s=R(0,0,60,40,'#fff');for(let i=1;i<9;i+=2)s+=R(0,i*40/9,60,40/9,'#0038a8');return s+R(0,0,22,22.2,'#fff')+C(11,11,5,'#fcd116')}],
+['py','Paraguay',0,()=>H('#d52b1e','#fff','#0038a8')+C(30,20,4.5,'none','stroke="#5a8a3a" stroke-width="1.2"')],
+['cr','Kosta Rika',0,()=>R(0,0,60,40,'#002b7f')+R(0,6.67,60,26.66,'#fff')+R(0,13.33,60,13.34,'#ce1126')],
+['hn','Honduras',0,()=>H('#0073cf','#fff','#0073cf')+[[30,20],[24,17],[36,17],[24,23],[36,23]].map(p=>S(p[0],p[1],2.2,'#0073cf')).join('')],
+['gt','Guatemala',0,()=>V('#4997d0','#fff','#4997d0')+C(30,20,5,'#6aa84f','stroke="#b5984a" stroke-width="1"')],
+['ni','Nikaragua',0,()=>H('#0067c6','#fff','#0067c6')+P('30,14 35,24 25,24','#5aa5dd','stroke="#c9a227" stroke-width="1"')],
+['sv','El Salvador',0,()=>H('#0f47af','#fff','#0f47af')+C(30,20,4.5,'#f4c430','stroke="#4a7a3a" stroke-width="1"')],
+['ht','Haiti',0,()=>H('#00209f','#d21034')+R(22,13,16,14,'#fff')+C(30,20,3,'#2a7a2a')],
+['cm','Kamerun',0,()=>V('#007a5e','#ce1126','#fcd116')+S(30,20,6,'#fcd116')],
+['ml','Mali',0,()=>V('#14b53a','#fcd116','#ce1126')],
+['gn','Gine',0,()=>V('#ce1126','#fcd116','#009460')],
+['ci','Fildişi Sahili',0,()=>V('#f77f00','#fff','#009e60')],
+['ne','Nijer',0,()=>H('#e05206','#fff','#0db02b')+C(30,20,4,'#e05206')],
+['td','Çad',0,()=>V('#002664','#fecb00','#c60c30')],
+['ga','Gabon',0,()=>H('#009e60','#fcd116','#3a75c4')],
+['ao','Angola',0,()=>H('#cc092f','#000')+C(30,20,6,'#ffcb00')],
+['so','Somali',0,()=>R(0,0,60,40,'#4189dd')+S(30,20,9,'#fff')],
+['sd','Sudan',0,()=>H('#d21034','#fff','#000')+P('0,0 24,20 0,40','#007229')]
+];
+
+/* ---------- Ülke bilgileri: [başkent, kıta, dil, para] ---------- */
+const INFO={
+tr:['Ankara','Asya ve Avrupa','Türkçe','Türk lirası'],de:['Berlin','Avrupa','Almanca','Euro'],fr:['Paris','Avrupa','Fransızca','Euro'],
+it:['Roma','Avrupa','İtalyanca','Euro'],es:['Madrid','Avrupa','İspanyolca','Euro'],pt:['Lizbon','Avrupa','Portekizce','Euro'],
+ie:['Dublin','Avrupa','İrlandaca ve İngilizce','Euro'],nl:['Amsterdam','Avrupa','Felemenkçe (Hollandaca)','Euro'],
+be:['Brüksel','Avrupa','Felemenkçe, Fransızca, Almanca','Euro'],ch:['Bern','Avrupa','Almanca, Fransızca, İtalyanca','İsviçre frangı'],
+at:['Viyana','Avrupa','Almanca','Euro'],se:['Stokholm','Avrupa','İsveççe','İsveç kronu'],no:['Oslo','Avrupa','Norveççe','Norveç kronu'],
+dk:['Kopenhag','Avrupa','Danca','Danimarka kronu'],fi:['Helsinki','Avrupa','Fince','Euro'],is:['Reykjavik','Avrupa','İzlandaca','İzlanda kronu'],
+pl:['Varşova','Avrupa','Lehçe','Zloti'],cz:['Prag','Avrupa','Çekçe','Çek kronu'],gr:['Atina','Avrupa','Yunanca','Euro'],
+ru:['Moskova','Avrupa ve Asya','Rusça','Ruble'],ua:['Kiev','Avrupa','Ukraynaca','Grivna'],hu:['Budapeşte','Avrupa','Macarca','Forint'],
+ro:['Bükreş','Avrupa','Rumence','Rumen leyi'],bg:['Sofya','Avrupa','Bulgarca','Bulgar levası'],hr:['Zagreb','Avrupa','Hırvatça','Euro'],
+rs:['Belgrad','Avrupa','Sırpça','Sırp dinarı'],lu:['Lüksemburg','Avrupa','Lüksemburgca, Fransızca, Almanca','Euro'],
+ee:['Tallinn','Avrupa','Estonca','Euro'],lt:['Vilnius','Avrupa','Litvanca','Euro'],lv:['Riga','Avrupa','Letonca','Euro'],
+az:['Bakü','Asya','Azerice','Manat'],ge:['Tiflis','Asya','Gürcüce','Lari'],am:['Erivan','Asya','Ermenice','Dram'],
+us:['Washington D.C.','Kuzey Amerika','İngilizce','Amerikan doları'],ca:['Ottawa','Kuzey Amerika','İngilizce ve Fransızca','Kanada doları'],
+mx:['Meksiko','Kuzey Amerika','İspanyolca','Meksika pesosu'],br:['Brasilia','Güney Amerika','Portekizce','Real'],
+ar:['Buenos Aires','Güney Amerika','İspanyolca','Arjantin pesosu'],cl:['Santiago','Güney Amerika','İspanyolca','Şili pesosu'],
+co:['Bogota','Güney Amerika','İspanyolca','Kolombiya pesosu'],pe:['Lima','Güney Amerika','İspanyolca','Sol'],
+cu:['Havana','Kuzey Amerika (Karayipler)','İspanyolca','Küba pesosu'],jp:['Tokyo','Asya','Japonca','Yen'],cn:['Pekin','Asya','Çince','Yuan'],
+kr:['Seul','Asya','Korece','Won'],in:['Yeni Delhi','Asya','Hintçe ve İngilizce','Rupi'],pk:['İslamabad','Asya','Urduca','Pakistan rupisi'],
+bd:['Dakka','Asya','Bengalce','Taka'],id:['Cakarta','Asya','Endonezce','Rupiah'],th:['Bangkok','Asya','Tayca','Baht'],
+vn:['Hanoi','Asya','Vietnamca','Dong'],ph:['Manila','Asya','Filipince ve İngilizce','Filipin pesosu'],ae:['Abu Dabi','Asya','Arapça','Dirhem'],
+iq:['Bağdat','Asya','Arapça ve Kürtçe','Irak dinarı'],ir:['Tahran','Asya','Farsça','İran riyali'],
+lb:['Beyrut','Asya','Arapça','Lübnan lirası'],eg:['Kahire','Afrika','Arapça','Mısır lirası'],ma:['Rabat','Afrika','Arapça ve Berberice','Fas dirhemi'],
+dz:['Cezayir','Afrika','Arapça ve Berberice','Cezayir dinarı'],tn:['Tunus','Afrika','Arapça','Tunus dinarı'],ng:['Abuja','Afrika','İngilizce','Naira'],
+za:['Pretoria, Cape Town, Bloemfontein','Afrika','11 resmî dil (İngilizce dahil)','Rand'],ke:['Nairobi','Afrika','Svahili ve İngilizce','Kenya şilini'],
+et:['Addis Ababa','Afrika','Amharca','Birr'],gh:['Accra','Afrika','İngilizce','Cedi'],sn:['Dakar','Afrika','Fransızca','CFA frangı'],
+au:['Canberra','Okyanusya','İngilizce','Avustralya doları'],gb:['Londra','Avrupa','İngilizce','Sterlin'],kz:['Astana','Asya','Kazakça ve Rusça','Tenge'],
+uz:['Taşkent','Asya','Özbekçe','Som'],qa:['Doha','Asya','Arapça','Katar riyali'],kw:['Kuveyt','Asya','Arapça','Kuveyt dinarı'],
+sy:['Şam','Asya','Arapça','Suriye lirası'],ly:['Trablus','Afrika','Arapça','Libya dinarı'],mk:['Üsküp','Avrupa','Makedonca','Denar'],
+ve:['Karakas','Güney Amerika','İspanyolca','Bolivar'],ec:['Quito','Güney Amerika','İspanyolca','Amerikan doları'],bo:['Sucre ve La Paz','Güney Amerika','İspanyolca ve yerli diller','Boliviano'],
+uy:['Montevideo','Güney Amerika','İspanyolca','Uruguay pesosu'],py:['Asunción','Güney Amerika','İspanyolca ve Guaranice','Guarani'],cr:['San José','Kuzey Amerika','İspanyolca','Kolon'],
+hn:['Tegucigalpa','Kuzey Amerika','İspanyolca','Lempira'],gt:['Guatemala City','Kuzey Amerika','İspanyolca','Quetzal'],ni:['Managua','Kuzey Amerika','İspanyolca','Córdoba'],
+sv:['San Salvador','Kuzey Amerika','İspanyolca','Amerikan doları'],ht:['Port-au-Prince','Kuzey Amerika (Karayipler)','Fransızca ve Haiti Kreyolu','Gourde'],
+cm:['Yaunde','Afrika','Fransızca ve İngilizce','CFA frangı'],ml:['Bamako','Afrika','Fransızca','CFA frangı'],gn:['Konakri','Afrika','Fransızca','Gine frangı'],
+ci:['Yamusukro','Afrika','Fransızca','CFA frangı'],ne:['Niamey','Afrika','Fransızca','CFA frangı'],td:["N'Djamena",'Afrika','Fransızca ve Arapça','CFA frangı'],
+ga:['Librevil','Afrika','Fransızca','CFA frangı'],ao:['Luanda','Afrika','Portekizce','Kwanza'],so:['Mogadişu','Afrika','Somalice ve Arapça','Somali şilini'],
+sd:['Hartum','Afrika','Arapça ve İngilizce','Sudan lirası'],
+ba:['Saraybosna','Avrupa','Boşnakça, Hırvatça, Sırpça','Konvertibl mark']
+};
+const MID=new Set(['ve','ec','bo','uy','py','cm','ci','ie','be','ch','at','is','cz','hu','ro','bg','cl','co','pe','cu','pk','id','th','vn','ph','ae','ir','ma','dz','tn','ke','gh','kz']);
+const diff=c=>c[2]?1:(MID.has(c[0])?2:3);
+
+/* ---------- Durum ---------- */
+const $=id=>document.getElementById(id);
+let TOTAL=20;let cont='all';
+let level='easy',pc=1,players=[],cur=0,qs=[],idx=0,score=0,wrongs=0,mistakeNow=false,locked=false;
+let acc=0,seg=0,running=false,tick=null,sound=true,advT=null,curQ=null;
+const nowT=()=>acc+(running?performance.now()-seg:0);
+const tStart=()=>{if(!running){seg=performance.now();running=true;}};
+const tPause=()=>{if(running){acc+=performance.now()-seg;running=false;}};
+
+/* ---------- Ses ---------- */
+let ac=null;
+function beep(f,d,type='sine',v=.15,when=0){if(!sound)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.value=v;o.connect(g);g.connect(ac.destination);const t=ac.currentTime+when;o.start(t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.stop(t+d);}catch(e){}}
+const sOk=()=>{beep(660,.15,'triangle');beep(880,.22,'triangle',.15,.12)};
+const sNo=()=>beep(180,.28,'sawtooth',.1);
+const sWin=()=>[523,659,784,1047].forEach((f,i)=>beep(f,.25,'triangle',.15,i*.14));
+$('mute').onclick=()=>{sound=!sound;$('mute').textContent=sound?'🔊':'🔇'};
+
+/* ---------- Yardımcılar ---------- */
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const fmt=ms=>{const s=Math.floor(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');};
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const flagSvg=c=>`<svg viewBox="0 0 60 40" role="img" aria-label="Bayrak" xmlns="http://www.w3.org/2000/svg">${c[3]()}</svg>`;
+function show(id){['start','game','turn','end'].forEach(s=>$(s).classList.toggle('hidden',s!==id));}
+
+/* ---------- Skor tablosu ---------- */
+function loadBoard(){try{return JSON.parse(localStorage.getItem('bayrak-board')||'[]');}catch(e){return[];}}
+function saveBoard(b){try{localStorage.setItem('bayrak-board',JSON.stringify(b));}catch(e){}}
+function renderBoard(el,hl){
+  const b=loadBoard();
+  if(!b.length){el.classList.add('hidden');return;}
+  el.classList.remove('hidden');
+  el.innerHTML='<h3>🏅 En İyiler</h3><ol>'+b.map(r=>`<li class="${hl&&hl.includes(r)?'me':''}"><span>${esc(r.n)}</span><span>${r.s}/${r.q||20} · ${fmt(r.t)}</span></li>`).join('')+'</ol>';
+}
+
+/* ---------- Başlangıç ekranı ---------- */
+function renderNames(){
+  const old=[...document.querySelectorAll('.nm')].map(i=>i.value);
+  $('names').innerHTML=Array.from({length:pc},(_,i)=>`<input type="text" class="nm" maxlength="12" placeholder="${pc>1?(i+1)+'. oyuncunun adı':'Adını yaz'}" autocomplete="off" value="${esc(old[i]||'')}">`).join('');
+  $('nameLbl').textContent=pc>1?'Oyuncuların adları':'Adın ne?';
+  document.querySelectorAll('.nm').forEach(i=>i.addEventListener('keydown',e=>{if(e.key==='Enter')start();}));
+}
+document.querySelectorAll('#pc .lvl').forEach(b=>b.onclick=()=>{pc=+b.dataset.p;document.querySelectorAll('#pc .lvl').forEach(x=>x.classList.toggle('on',x===b));renderNames();});
+document.querySelectorAll('#lv .lvl').forEach(b=>b.onclick=()=>{level=b.dataset.l;document.querySelectorAll('#lv .lvl').forEach(x=>x.classList.toggle('on',x===b));});
+document.querySelectorAll('#ct .lvl').forEach(b=>b.onclick=()=>{cont=b.dataset.c;document.querySelectorAll('#ct .lvl').forEach(x=>x.classList.toggle('on',x===b));});
+$('go').onclick=start;
+$('again').onclick=()=>{show('start');renderBoard($('board0'));};
+renderNames();renderBoard($('board0'));
+
+function start(){
+  const inputs=[...document.querySelectorAll('.nm')];
+  let bad=null;
+  const names=inputs.map(inp=>{const v=inp.value.trim();inp.style.borderColor=v?'':'#ef4444';if(!v&&!bad)bad=inp;return v;});
+  if(bad){bad.placeholder='Önce adını yaz 🙂';bad.focus();return;}
+  const inCont=c=>cont==='all'||(INFO[c[0]]||[])[1].includes(cont);
+  const all=COUNTRIES.filter(inCont);
+  const okLvl=c=>level==='hard'||(level==='mid'?diff(c)<=2:diff(c)===1);
+  const chosen=[...shuffle(all.filter(okLvl)),...shuffle(all.filter(c=>!okLvl(c)))].slice(0,20);
+  TOTAL=chosen.length;
+  qs=shuffle(chosen).map(c=>({c,opts:shuffle([c,...shuffle(all.filter(x=>x!==c)).slice(0,2)])}));
+  players=names.map(n=>({n,s:0,w:0,t:0}));
+  cur=0;
+  if(pc>1)turn('');else play();
+}
+
+function turn(prev){
+  $('turnPrev').textContent=prev;
+  $('turnName').textContent='Sıra: '+players[cur].n;
+  show('turn');
+}
+$('turnGo').onclick=play;
+
+function play(){
+  idx=0;score=0;wrongs=0;acc=0;running=false;
+  $('who').textContent='👤 '+players[cur].n;
+  show('game');
+  $('time').textContent='⏱ 00:00';
+  tStart();clearInterval(tick);
+  tick=setInterval(()=>{$('time').textContent='⏱ '+fmt(nowT());},250);
+  showQ();
+}
+
+function showQ(){
+  const q=qs[idx];curQ=q;locked=false;mistakeNow=false;
+  $('actions').classList.add('hidden');
+  $('qn').textContent=`Soru ${idx+1} / ${TOTAL}`;
+  $('prog').style.width=(idx/TOTAL*100)+'%';
+  $('score').textContent='⭐ '+score;
+  $('msg').textContent='Bu hangi ülkenin bayrağı?';$('msg').style.color='#5b6784';
+  $('flag').innerHTML=flagSvg(q.c);
+  const o=$('opts');o.innerHTML='';
+  q.opts.forEach(c=>{
+    const b=document.createElement('button');
+    b.className='opt';b.textContent=c[1];
+    b.onclick=()=>pick(b,c===q.c);
+    o.appendChild(b);
+  });
+}
+
+function pick(btn,ok){
+  if(locked||btn.disabled)return;
+  if(ok){
+    locked=true;btn.classList.add('ok');
+    document.querySelectorAll('.opt').forEach(b=>b.disabled=true);
+    if(!mistakeNow)score++;
+    $('score').textContent='⭐ '+score;
+    $('msg').textContent='✅ Doğru!';$('msg').style.color='#16a34a';
+    $('actions').classList.remove('hidden');
+    sOk();
+    advT=setTimeout(next,2200);
+  }else{
+    mistakeNow=true;wrongs++;
+    btn.classList.add('no');btn.disabled=true;
+    const left=document.querySelectorAll('.opt:not(:disabled)').length;
+    $('msg').textContent=`❌ Yanlış! Tekrar dene (${left} seçenek kaldı)`;$('msg').style.color='#dc2626';
+    sNo();
+  }
+}
+
+function next(){
+  clearTimeout(advT);
+  if(!locked)return;
+  locked=false;
+  $('actions').classList.add('hidden');
+  idx++;
+  idx<TOTAL?showQ():finishTurn();
+}
+$('nextBtn').onclick=next;
+
+/* ---------- Ülke bilgisi ---------- */
+$('infoBtn').onclick=()=>{
+  clearTimeout(advT);tPause();
+  const c=curQ.c,i=INFO[c[0]]||['-','-','-','-'];
+  $('info').innerHTML=flagSvg(c)+`<h2>${c[1]}</h2><div class="facts">
+    <div>🏛️ <b>Başkent:</b> ${i[0]}</div><div>🗺️ <b>Kıta:</b> ${i[1]}</div>
+    <div>🗣️ <b>Dil:</b> ${i[2]}</div><div>💰 <b>Para birimi:</b> ${i[3]}</div></div>
+    <button class="big" id="infoOk">Tamam, sıradaki! ▶</button>
+    <div class="pause">⏸ Sen okurken süre durur</div>`;
+  $('info').classList.remove('hidden');
+  $('infoOk').onclick=()=>{$('info').classList.add('hidden');tStart();next();};
+};
+
+document.addEventListener('keydown',e=>{
+  if($('game').classList.contains('hidden')||!$('info').classList.contains('hidden'))return;
+  const n=parseInt(e.key);
+  if(n>=1&&n<=3){const b=document.querySelectorAll('.opt')[n-1];if(b)b.click();}
+  else if((e.key==='Enter'||e.key===' ')&&locked)next();
+});
+
+/* ---------- Bitiş ---------- */
+function finishTurn(){
+  clearInterval(tick);tPause();
+  $('prog').style.width='100%';
+  players[cur]={n:players[cur].n,s:score,w:wrongs,t:Math.round(acc)};
+  if(cur<pc-1){
+    const p=players[cur];cur++;
+    turn(`${p.n} bitirdi: ${p.s}/${TOTAL} · ${fmt(p.t)}`);
+  }else final();
+}
+
+function final(){
+  let b=loadBoard();
+  const recs=players.map(p=>({n:p.n,s:p.s,t:p.t,q:TOTAL}));
+  b=b.concat(recs).sort((x,y)=>y.s-x.s||x.t-y.t).slice(0,5);saveBoard(b);
+  const hl=recs.filter(r=>b.includes(r));
+  const multi=pc>1;
+  $('resBox').classList.toggle('hidden',multi);
+  $('stars').classList.toggle('hidden',multi);
+  $('rank').classList.toggle('hidden',!multi);
+  if(!multi){
+    const p=players[0],stars=p.s>=18?3:p.s>=14?2:p.s>=8?1:0;
+    $('endname').textContent=`Bravo ${p.n}!`;
+    $('stars').textContent='⭐'.repeat(stars)+'☆'.repeat(3-stars);
+    $('endtxt').textContent=p.s>=18?'Süper! Bayrak ustasısın! 🌟':p.s>=14?'Çok iyi! Biraz daha ve tam olacak! 💪':p.s>=8?'Güzel! Tekrar oynarsan daha iyi olur! 🙂':'Sorun değil, tekrar dene, öğrenirsin! 🌈';
+    $('rScore').textContent=p.s+' / '+TOTAL;
+    $('rTime').textContent=fmt(p.t);
+    $('rWrong').textContent=p.w;
+    $('rAvg').textContent=(p.t/1000/TOTAL).toFixed(1)+' sn';
+    if(stars>=2)confetti();
+  }else{
+    const r=players.slice().sort((x,y)=>y.s-x.s||x.t-y.t);
+    const tie=r[1]&&r[0].s===r[1].s&&r[0].t===r[1].t;
+    $('endname').textContent=tie?'Berabere! 🤝':`🏆 Kazanan: ${r[0].n}!`;
+    $('endtxt').textContent='Önce puan, puanlar eşitse daha kısa süre kazanır.';
+    const med=['🥇','🥈','🥉','4️⃣'];
+    $('rank').innerHTML='<ol>'+r.map((p,i)=>`<li class="${i===0?'first':''}"><span>${med[i]} ${esc(p.n)}</span><span>${p.s}/${TOTAL} · ${fmt(p.t)} · ❌${p.w}</span></li>`).join('')+'</ol>';
+    confetti();
+  }
+  renderBoard($('board1'),hl);
+  show('end');sWin();
+}
+
+function confetti(){
+  const em=['🎉','⭐','🎈','✨','🏆'];
+  for(let i=0;i<28;i++){const d=document.createElement('div');d.className='confetti';d.textContent=em[i%em.length];d.style.left=Math.random()*100+'vw';d.style.animationDelay=Math.random()*1.2+'s';document.body.appendChild(d);setTimeout(()=>d.remove(),4200);}
+}
+</script>
+</body>
+</html>

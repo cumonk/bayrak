@@ -338,18 +338,50 @@ function show(id){['start','game','turn','end'].forEach(s=>$(s).classList.toggle
 /* ---------- Skor tablosu ---------- */
 function loadBoard(){try{return JSON.parse(localStorage.getItem('bayrak-board')||'[]');}catch(e){return[];}}
 function saveBoard(b){try{localStorage.setItem('bayrak-board',JSON.stringify(b));}catch(e){}}
-function renderBoard(el,hl){
+function renderLocal(el,hl){
   const b=loadBoard();
   if(!b.length){el.classList.add('hidden');return;}
   el.classList.remove('hidden');
   el.innerHTML='<h3>🏅 En İyiler</h3><ol>'+b.map(r=>`<li class="${hl&&hl.includes(r)?'me':''}"><span>${esc(r.n)}</span><span>${r.s}/${r.q||20} · ${fmt(r.t)}</span></li>`).join('')+'</ol>';
 }
 
+
+/* ---------- ONLINE SKOR TABLOSU (Firebase Realtime Database) ----------
+   Aşağıdaki adresi kendi veritabanı adresinle doldur. Boş bırakırsan sadece bu cihazdaki skorlar tutulur. */
+const DB_URL='';   // örn: 'https://bayrak-xxxxx-default-rtdb.europe-west1.firebasedatabase.app'
+const LV_TR={easy:'Kolay',mid:'Orta',hard:'Zor'},CT_TR={all:'Tüm dünya'};
+const boardKey=()=>`${level}-${cont}`;
+let gameKey='easy-all';
+async function postScore(r,key){
+  if(!DB_URL)return false;
+  try{const res=await fetch(`${DB_URL}/scores/${key}.json`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({n:r.n,s:r.s,t:r.t,q:r.q||20,d:r.d||Date.now()})});return res.ok;}catch(e){return false;}
+}
+async function renderBoard(el,hl,key){
+  if(!DB_URL){renderLocal(el,hl);return;}
+  key=key||boardKey();
+  const [lv,ct]=key.split('-');
+  const title=`🌍 Dünya Sıralaması · ${LV_TR[lv]} · ${CT_TR[ct]||ct}`;
+  el.classList.remove('hidden');
+  el.innerHTML=`<h3>${title}</h3><div class="pause">Yükleniyor…</div>`;
+  try{
+    const r=await fetch(`${DB_URL}/scores/${key}.json?orderBy="s"&limitToLast=100`);
+    if(!r.ok)throw 0;
+    const o=await r.json();
+    const list=Object.values(o||{}).filter(x=>x&&typeof x.n==='string').sort((a,b)=>b.s-a.s||a.t-b.t).slice(0,10);
+    if(!list.length){el.innerHTML=`<h3>${title}</h3><div class="pause">Henüz skor yok. İlk sen ol! 🥇</div>`;return;}
+    const med=['🥇','🥈','🥉'];
+    el.innerHTML=`<h3>${title}</h3><ol>`+list.map((x,i)=>`<li class="${hl&&hl.some(h=>h.d===x.d&&h.n===x.n)?'me':''}"><span>${med[i]||(i+1)+'.'} ${esc(x.n)}</span><span>${x.s}/${x.q||20} · ${fmt(x.t)}</span></li>`).join('')+'</ol>';
+  }catch(e){
+    el.innerHTML='<div class="pause">Online tabloya ulaşılamadı. Bu cihazdaki skorlar gösteriliyor.</div>';
+    const d=document.createElement('div');el.appendChild(d);renderLocal(d,hl);
+  }
+}
+
 /* ---------- Başlangıç ekranı ---------- */
 function renderNames(){
   const old=[...document.querySelectorAll('.nm')].map(i=>i.value);
   $('names').innerHTML=Array.from({length:pc},(_,i)=>`<input type="text" class="nm" maxlength="12" placeholder="${pc>1?(i+1)+'. oyuncunun adı':'Adını yaz'}" autocomplete="off" value="${esc(old[i]||'')}">`).join('');
-  $('nameLbl').textContent=pc>1?'Oyuncuların adları':'Adın ne?';
+  $('nameLbl').textContent=(pc>1?'Oyuncuların adları':'Adın ne?')+(DB_URL?' (takma ad yaz, herkese görünür)':'');
   document.querySelectorAll('.nm').forEach(i=>i.addEventListener('keydown',e=>{if(e.key==='Enter')start();}));
 }
 document.querySelectorAll('#pc .lvl').forEach(b=>b.onclick=()=>{pc=+b.dataset.p;document.querySelectorAll('#pc .lvl').forEach(x=>x.classList.toggle('on',x===b));renderNames();});
@@ -358,6 +390,7 @@ document.querySelectorAll('#ct .lvl').forEach(b=>b.onclick=()=>{cont=b.dataset.c
 $('go').onclick=start;
 $('again').onclick=()=>{show('start');renderBoard($('board0'));};
 renderNames();renderBoard($('board0'));
+document.querySelectorAll('#ct .lvl,#lv .lvl').forEach(b=>b.addEventListener('click',()=>renderBoard($('board0'))));
 
 function start(){
   const inputs=[...document.querySelectorAll('.nm')];
@@ -368,7 +401,7 @@ function start(){
   const all=COUNTRIES.filter(inCont);
   const okLvl=c=>level==='hard'||(level==='mid'?diff(c)<=2:diff(c)===1);
   const chosen=[...shuffle(all.filter(okLvl)),...shuffle(all.filter(c=>!okLvl(c)))].slice(0,20);
-  TOTAL=chosen.length;
+  TOTAL=chosen.length;gameKey=boardKey();
   qs=shuffle(chosen).map(c=>({c,opts:shuffle([c,...shuffle(all.filter(x=>x!==c)).slice(0,2)])}));
   players=names.map(n=>({n,s:0,w:0,t:0}));
   cur=0;
@@ -472,7 +505,7 @@ function finishTurn(){
 
 function final(){
   let b=loadBoard();
-  const recs=players.map(p=>({n:p.n,s:p.s,t:p.t,q:TOTAL}));
+  const recs=players.map(p=>({n:p.n,s:p.s,t:p.t,q:TOTAL,d:Date.now()}));
   b=b.concat(recs).sort((x,y)=>y.s-x.s||x.t-y.t).slice(0,5);saveBoard(b);
   const hl=recs.filter(r=>b.includes(r));
   const multi=pc>1;
@@ -498,7 +531,8 @@ function final(){
     $('rank').innerHTML='<ol>'+r.map((p,i)=>`<li class="${i===0?'first':''}"><span>${med[i]} ${esc(p.n)}</span><span>${p.s}/${TOTAL} · ${fmt(p.t)} · ❌${p.w}</span></li>`).join('')+'</ol>';
     confetti();
   }
-  renderBoard($('board1'),hl);
+  if(DB_URL){$('board1').classList.remove('hidden');$('board1').innerHTML='<h3>🌍 Sıralama yükleniyor…</h3>';Promise.all(recs.map(r=>postScore(r,gameKey))).then(()=>renderBoard($('board1'),recs,gameKey));}
+  else renderBoard($('board1'),hl);
   show('end');sWin();
 }
 
